@@ -1,0 +1,220 @@
+{
+  "id": "can-sprayer-termination",
+  "module": "can",
+  "title": "Sprayer boom drops out intermittently",
+  "industry": "Agriculture",
+  "difficulty": "intro",
+  "estimatedMinutes": 15,
+  "workOrder": "A self-propelled sprayer throws intermittent 'boom section controller lost' warnings, mostly when the booms are unfolded. The boom harness was repaired last month after a fence-post strike. The dealer has already swapped the cab display once with no change.",
+  "objectives": [
+    "Measure the bus and find the physical fault.",
+    "No error frames on the bus (under 0.5 per second).",
+    "Every ECU delivers at least 99.5 % of its messages.",
+    "Do not replace parts that are not faulty."
+  ],
+  "hints": [
+    "With the key off, measure between CAN_H and CAN_L. What should a correctly terminated bus read?",
+    "120 Ω means only one terminator is in circuit. Which end of the trunk is it missing from?",
+    "Harness repairs often leave terminator plugs disconnected or cut off."
+  ],
+  "network": {
+    "bitrate": 250000,
+    "trunkLengthM": 24,
+    "terminators": [
+      {
+        "id": "t-cab",
+        "label": "Cab terminator",
+        "positionM": 0,
+        "ohms": 120,
+        "fitted": true
+      },
+      {
+        "id": "t-boom",
+        "label": "Boom-end terminator",
+        "positionM": 24,
+        "ohms": 120,
+        "fitted": false
+      }
+    ],
+    "nodes": [
+      {
+        "id": "ecm",
+        "label": "Engine ECU",
+        "sourceAddress": 0,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 1,
+        "stubM": 0.4,
+        "name": 1001,
+        "messages": [
+          {
+            "pgn": 61444,
+            "label": "EEC1 engine speed",
+            "periodMs": 20,
+            "priority": 3,
+            "dlc": 8
+          },
+          {
+            "pgn": 65262,
+            "label": "ET1 temperatures",
+            "periodMs": 1000,
+            "priority": 6,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "display",
+        "label": "Cab display / VT",
+        "sourceAddress": 38,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 2,
+        "stubM": 0.4,
+        "name": 1026,
+        "messages": [
+          {
+            "pgn": 65265,
+            "label": "CCVS wheel speed",
+            "periodMs": 100,
+            "priority": 6,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "rate",
+        "label": "Rate controller",
+        "sourceAddress": 128,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 10,
+        "stubM": 0.4,
+        "name": 1080,
+        "messages": [
+          {
+            "pgn": 65136,
+            "label": "Application rate",
+            "periodMs": 100,
+            "priority": 3,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "boom",
+        "label": "Boom section controller",
+        "sourceAddress": 129,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 22,
+        "stubM": 0.4,
+        "name": 1081,
+        "messages": [
+          {
+            "pgn": 65137,
+            "label": "Section status",
+            "periodMs": 50,
+            "priority": 3,
+            "dlc": 8
+          },
+          {
+            "pgn": 65138,
+            "label": "Boom height",
+            "periodMs": 100,
+            "priority": 4,
+            "dlc": 8
+          }
+        ]
+      }
+    ]
+  },
+  "editable": {
+    "sourceAddress": false,
+    "bitrate": false,
+    "internalTermination": false
+  },
+  "bitrateOptions": [
+    250000
+  ],
+  "seed": 11,
+  "durationS": 10,
+  "criteria": [
+    {
+      "metric": "resistanceOhms",
+      "min": 50,
+      "max": 70
+    },
+    {
+      "metric": "errorFramesPerSec",
+      "max": 0.5
+    },
+    {
+      "metric": "minDeliveryPct",
+      "min": 99.5
+    },
+    {
+      "metric": "addressConflicts",
+      "max": 0
+    },
+    {
+      "metric": "busOffEvents",
+      "max": 0
+    },
+    {
+      "metric": "unnecessaryRepairs",
+      "max": 0
+    }
+  ],
+  "repairs": [
+    {
+      "id": "fit-boom-terminator",
+      "label": "Reconnect boom-end terminator",
+      "description": "Fit the 120 Ω terminator plug at the boom end of the trunk.",
+      "downtimeMin": 15,
+      "needed": true,
+      "patch": [
+        {
+          "path": "network.terminators.t-boom.fitted",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "replace-display",
+      "label": "Replace cab display",
+      "description": "Swap the cab display for a new unit.",
+      "downtimeMin": 60,
+      "needed": false,
+      "patch": [
+        {
+          "path": "network.nodes.display.wiringSwapped",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "replace-boom-ecu",
+      "label": "Replace boom section controller",
+      "description": "Swap the boom ECU for a new unit.",
+      "downtimeMin": 90,
+      "needed": false,
+      "patch": [
+        {
+          "path": "network.nodes.boom.wiringSwapped",
+          "value": false
+        }
+      ]
+    }
+  ],
+  "solution": {
+    "settings": {},
+    "repairs": [
+      "fit-boom-terminator"
+    ]
+  }
+}

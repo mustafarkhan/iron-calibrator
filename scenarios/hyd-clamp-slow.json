@@ -1,0 +1,193 @@
+{
+  "id": "hyd-clamp-slow",
+  "module": "hydraulic",
+  "title": "Injection moulding clamp is slow and drifts",
+  "industry": "Plastics",
+  "difficulty": "advanced",
+  "estimatedMinutes": 30,
+  "workOrder": "Machine 7's clamp unit has been getting slower for weeks and the cycle time is now 15 % over standard. The setter also reports that the clamp creeps off position while holding. The filter clogging indicator was taped over months ago.",
+  "objectives": [
+    "Settle within ±0.5 mm in 1.2 s or less.",
+    "Hold position to within 0.2 mm under clamp load.",
+    "Keep supply at or below 210 bar and relief losses under 10 %.",
+    "Order only the repairs the machine needs."
+  ],
+  "hints": [
+    "A slow axis with a full-pressure supply points at flow, not pressure. What limits how much flow the pump delivers?",
+    "A steady position error under load on a P-controlled hydraulic axis is leakage flow ÷ gain. Where could oil be bypassing?",
+    "Turning the gain up hides leakage only until the axis starts to oscillate."
+  ],
+  "plant": {
+    "pump": {
+      "maxFlowLpm": 120,
+      "compensatorBandBar": 8,
+      "filterFlowFactor": 0.35,
+      "supplyVolumeL": 3,
+      "externalLeakLpm100": 0.3,
+      "reliefGradientLpmPerBar": 6
+    },
+    "valve": {
+      "ratedFlowLpm": 120,
+      "ratedDropBar": 35,
+      "bandwidthHz": 50
+    },
+    "cylinder": {
+      "areaCm2": 60,
+      "strokeMm": 350,
+      "volumeL": 2.5,
+      "internalLeakLpm100": 12
+    },
+    "load": {
+      "massKg": 1200,
+      "viscousNsPerM": 9000,
+      "coulombN": 1500,
+      "externalForceN": 45000
+    },
+    "bulkModulusBar": 14000,
+    "sampleRate": 1000
+  },
+  "initial": {
+    "compensatorBar": 160,
+    "reliefBar": 180,
+    "positionGain": 6,
+    "velocityGain": 0
+  },
+  "limits": {
+    "compensatorBar": [
+      50,
+      230
+    ],
+    "reliefBar": [
+      50,
+      250
+    ],
+    "positionGain": [
+      0,
+      30
+    ],
+    "velocityGain": [
+      0,
+      0.5
+    ]
+  },
+  "profile": {
+    "duration": 6,
+    "steps": [
+      {
+        "t": 0,
+        "value": 40
+      },
+      {
+        "t": 0.5,
+        "value": 260
+      },
+      {
+        "t": 3.2,
+        "value": 80
+      }
+    ]
+  },
+  "settlingBandMm": 0.5,
+  "ratedPressureBar": 210,
+  "criteria": [
+    {
+      "metric": "settlingTime",
+      "max": 1.2
+    },
+    {
+      "metric": "steadyStateErrorMm",
+      "max": 0.2
+    },
+    {
+      "metric": "peakSupplyBar",
+      "max": 210
+    },
+    {
+      "metric": "reliefLossPct",
+      "max": 10
+    },
+    {
+      "metric": "unnecessaryRepairs",
+      "max": 0
+    }
+  ],
+  "repairs": [
+    {
+      "id": "replace-filter",
+      "label": "Replace pressure filter",
+      "description": "Fit a new pressure filter element.",
+      "downtimeMin": 20,
+      "needed": true,
+      "patch": [
+        {
+          "path": "plant.pump.filterFlowFactor",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "replace-seals",
+      "label": "Re-seal clamp cylinder",
+      "description": "Strip the cylinder and fit new piston seals.",
+      "downtimeMin": 180,
+      "needed": true,
+      "patch": [
+        {
+          "path": "plant.cylinder.internalLeakLpm100",
+          "value": 0.1
+        }
+      ]
+    },
+    {
+      "id": "replace-valve",
+      "label": "Replace servo valve",
+      "description": "Swap the servo valve for a calibrated spare.",
+      "downtimeMin": 120,
+      "needed": false,
+      "patch": [
+        {
+          "path": "plant.valve.bandwidthHz",
+          "value": 50
+        }
+      ]
+    },
+    {
+      "id": "bleed-air",
+      "label": "Bleed the circuit",
+      "description": "Cycle the cylinder with bleed screws cracked.",
+      "downtimeMin": 30,
+      "needed": false,
+      "patch": [
+        {
+          "path": "plant.bulkModulusBar",
+          "value": 14000
+        }
+      ]
+    },
+    {
+      "id": "replace-pump",
+      "label": "Replace pump",
+      "description": "Swap the variable pump for a new unit.",
+      "downtimeMin": 240,
+      "needed": false,
+      "patch": [
+        {
+          "path": "plant.pump.maxFlowLpm",
+          "value": 80
+        }
+      ]
+    }
+  ],
+  "solution": {
+    "settings": {
+      "compensatorBar": 190,
+      "reliefBar": 205,
+      "positionGain": 6,
+      "velocityGain": 0
+    },
+    "repairs": [
+      "replace-filter",
+      "replace-seals"
+    ]
+  }
+}

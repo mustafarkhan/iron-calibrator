@@ -1,0 +1,221 @@
+{
+  "id": "can-truck-body-address",
+  "module": "can",
+  "title": "New body controller is dead on the bus",
+  "industry": "Commercial vehicles",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 20,
+  "workOrder": "A tipper body builder fitted a second-source body controller to a new chassis. The tipper PTO and body lights do nothing, while the rest of the truck works. The builder also fitted a dash-mounted body display and says it came 'pre-configured'.",
+  "objectives": [
+    "Every ECU, including the new body controller, delivers at least 99.5 % of its messages.",
+    "The bus measures 50–70 Ω with the key off.",
+    "No address-claim failures, bus-off events or error frames."
+  ],
+  "hints": [
+    "A J1939 node that loses the address claim sends Cannot Claim and goes silent. Compare source addresses.",
+    "Pick a free address in the range body builders normally use.",
+    "Three 120 Ω terminators in parallel measure 40 Ω. Which node should not be terminating the bus?"
+  ],
+  "network": {
+    "bitrate": 250000,
+    "trunkLengthM": 18,
+    "terminators": [
+      {
+        "id": "t-front",
+        "label": "Front terminator",
+        "positionM": 0,
+        "ohms": 120,
+        "fitted": true
+      },
+      {
+        "id": "t-rear",
+        "label": "Rear terminator",
+        "positionM": 18,
+        "ohms": 120,
+        "fitted": true
+      }
+    ],
+    "nodes": [
+      {
+        "id": "ecm",
+        "label": "Engine ECU",
+        "sourceAddress": 0,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 1,
+        "stubM": 0.4,
+        "name": 1000,
+        "messages": [
+          {
+            "pgn": 61444,
+            "label": "EEC1 engine speed",
+            "periodMs": 20,
+            "priority": 3,
+            "dlc": 8
+          },
+          {
+            "pgn": 65262,
+            "label": "ET1 temperatures",
+            "periodMs": 1000,
+            "priority": 6,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "tcm",
+        "label": "Transmission ECU",
+        "sourceAddress": 3,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 3,
+        "stubM": 0.4,
+        "name": 1003,
+        "messages": [
+          {
+            "pgn": 61442,
+            "label": "ETC1",
+            "periodMs": 20,
+            "priority": 3,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "bcm",
+        "label": "Chassis body ECU",
+        "sourceAddress": 33,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 6,
+        "stubM": 0.4,
+        "name": 1021,
+        "messages": [
+          {
+            "pgn": 65265,
+            "label": "CCVS",
+            "periodMs": 100,
+            "priority": 6,
+            "dlc": 8
+          },
+          {
+            "pgn": 64932,
+            "label": "Lighting status",
+            "periodMs": 100,
+            "priority": 6,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "display",
+        "label": "Body display",
+        "sourceAddress": 40,
+        "bitrate": 250000,
+        "internalTermination": true,
+        "wiringSwapped": false,
+        "positionM": 9,
+        "stubM": 0.4,
+        "name": 1028,
+        "messages": [
+          {
+            "pgn": 65280,
+            "label": "Display buttons",
+            "periodMs": 100,
+            "priority": 6,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "body",
+        "label": "Tipper body controller",
+        "sourceAddress": 33,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 16,
+        "stubM": 0.4,
+        "name": 5021,
+        "messages": [
+          {
+            "pgn": 65296,
+            "label": "PTO / tipper status",
+            "periodMs": 50,
+            "priority": 4,
+            "dlc": 8
+          },
+          {
+            "pgn": 65297,
+            "label": "Body lights",
+            "periodMs": 100,
+            "priority": 6,
+            "dlc": 8
+          }
+        ]
+      }
+    ]
+  },
+  "editable": {
+    "sourceAddress": true,
+    "bitrate": false,
+    "internalTermination": true
+  },
+  "bitrateOptions": [
+    250000
+  ],
+  "seed": 21,
+  "durationS": 10,
+  "criteria": [
+    {
+      "metric": "resistanceOhms",
+      "min": 50,
+      "max": 70
+    },
+    {
+      "metric": "errorFramesPerSec",
+      "max": 0.5
+    },
+    {
+      "metric": "minDeliveryPct",
+      "min": 99.5
+    },
+    {
+      "metric": "addressConflicts",
+      "max": 0
+    },
+    {
+      "metric": "busOffEvents",
+      "max": 0
+    }
+  ],
+  "repairs": [
+    {
+      "id": "replace-body",
+      "label": "Replace tipper body controller",
+      "description": "Swap the body controller for another new unit (same default configuration).",
+      "downtimeMin": 90,
+      "needed": false,
+      "patch": [
+        {
+          "path": "network.nodes.body.wiringSwapped",
+          "value": false
+        }
+      ]
+    }
+  ],
+  "solution": {
+    "settings": {
+      "body": {
+        "sourceAddress": 34
+      },
+      "display": {
+        "internalTermination": false
+      }
+    },
+    "repairs": []
+  }
+}

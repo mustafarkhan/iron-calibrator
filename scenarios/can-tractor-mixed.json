@@ -1,0 +1,280 @@
+{
+  "id": "can-tractor-mixed",
+  "module": "can",
+  "title": "Tractor bus down after ECU replacement",
+  "industry": "Agriculture",
+  "difficulty": "advanced",
+  "estimatedMinutes": 35,
+  "workOrder": "A tractor came in with a failed hitch ECU. The replacement was fitted along with a new hitch harness, and an RTK GPS receiver was added on a roof bracket in the same visit. Since then the dash shows CAN warnings from several systems at once and the hitch does not respond.",
+  "objectives": [
+    "Every ECU delivers at least 99.5 % of its messages.",
+    "No error frames and no bus-off events.",
+    "The bus measures 50–70 Ω.",
+    "Fix only what is faulty."
+  ],
+  "hints": [
+    "One node on the wrong bit rate floods the whole bus with error frames, so faults look like they are everywhere. Check each ECU's bit rate first.",
+    "A node that still cannot talk after its configuration is right may have CAN_H and CAN_L swapped at a connector.",
+    "J1939 limits drop cables to about 1 m at 250 kbit/s."
+  ],
+  "network": {
+    "bitrate": 250000,
+    "trunkLengthM": 20,
+    "terminators": [
+      {
+        "id": "t-front",
+        "label": "Front terminator",
+        "positionM": 0,
+        "ohms": 120,
+        "fitted": true
+      },
+      {
+        "id": "t-rear",
+        "label": "Rear terminator",
+        "positionM": 20,
+        "ohms": 120,
+        "fitted": true
+      }
+    ],
+    "nodes": [
+      {
+        "id": "ecm",
+        "label": "Engine ECU",
+        "sourceAddress": 0,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 1,
+        "stubM": 0.4,
+        "name": 1000,
+        "messages": [
+          {
+            "pgn": 61444,
+            "label": "EEC1 engine speed",
+            "periodMs": 20,
+            "priority": 3,
+            "dlc": 8
+          },
+          {
+            "pgn": 65262,
+            "label": "ET1 temperatures",
+            "periodMs": 1000,
+            "priority": 6,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "tcm",
+        "label": "Transmission ECU",
+        "sourceAddress": 3,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 4,
+        "stubM": 0.4,
+        "name": 1003,
+        "messages": [
+          {
+            "pgn": 61442,
+            "label": "ETC1",
+            "periodMs": 20,
+            "priority": 3,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "vt",
+        "label": "Armrest terminal",
+        "sourceAddress": 38,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 7,
+        "stubM": 0.4,
+        "name": 1026,
+        "messages": [
+          {
+            "pgn": 65265,
+            "label": "CCVS",
+            "periodMs": 100,
+            "priority": 6,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "gps",
+        "label": "RTK GPS receiver",
+        "sourceAddress": 28,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 9,
+        "stubM": 3.5,
+        "name": 1028,
+        "messages": [
+          {
+            "pgn": 65267,
+            "label": "Vehicle position",
+            "periodMs": 100,
+            "priority": 6,
+            "dlc": 8
+          },
+          {
+            "pgn": 65256,
+            "label": "Vehicle direction/speed",
+            "periodMs": 100,
+            "priority": 6,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "hitch",
+        "label": "Rear hitch ECU",
+        "sourceAddress": 128,
+        "bitrate": 500000,
+        "internalTermination": false,
+        "wiringSwapped": false,
+        "positionM": 17,
+        "stubM": 0.4,
+        "name": 1080,
+        "messages": [
+          {
+            "pgn": 65093,
+            "label": "Rear hitch status",
+            "periodMs": 100,
+            "priority": 3,
+            "dlc": 8
+          }
+        ]
+      },
+      {
+        "id": "pto",
+        "label": "Rear PTO ECU",
+        "sourceAddress": 129,
+        "bitrate": 250000,
+        "internalTermination": false,
+        "wiringSwapped": true,
+        "positionM": 19,
+        "stubM": 0.4,
+        "name": 1081,
+        "messages": [
+          {
+            "pgn": 65091,
+            "label": "Rear PTO status",
+            "periodMs": 100,
+            "priority": 3,
+            "dlc": 8
+          }
+        ]
+      }
+    ]
+  },
+  "editable": {
+    "sourceAddress": true,
+    "bitrate": true,
+    "internalTermination": true
+  },
+  "bitrateOptions": [
+    125000,
+    250000,
+    500000
+  ],
+  "seed": 31,
+  "durationS": 10,
+  "criteria": [
+    {
+      "metric": "resistanceOhms",
+      "min": 50,
+      "max": 70
+    },
+    {
+      "metric": "errorFramesPerSec",
+      "max": 0.5
+    },
+    {
+      "metric": "minDeliveryPct",
+      "min": 99.5
+    },
+    {
+      "metric": "addressConflicts",
+      "max": 0
+    },
+    {
+      "metric": "busOffEvents",
+      "max": 0
+    },
+    {
+      "metric": "unnecessaryRepairs",
+      "max": 0
+    }
+  ],
+  "repairs": [
+    {
+      "id": "repin-pto",
+      "label": "Re-pin PTO ECU connector",
+      "description": "Check the PTO ECU connector against the wiring diagram and correct the CAN_H/CAN_L pins.",
+      "downtimeMin": 30,
+      "needed": true,
+      "patch": [
+        {
+          "path": "network.nodes.pto.wiringSwapped",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "shorten-gps-drop",
+      "label": "Shorten GPS drop cable",
+      "description": "Re-route the GPS receiver's drop cable so it is under 1 m from the trunk.",
+      "downtimeMin": 45,
+      "needed": true,
+      "patch": [
+        {
+          "path": "network.nodes.gps.stubM",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "replace-hitch",
+      "label": "Replace hitch ECU",
+      "description": "Swap the hitch ECU for another new unit (same default configuration).",
+      "downtimeMin": 90,
+      "needed": false,
+      "patch": [
+        {
+          "path": "network.nodes.hitch.wiringSwapped",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "replace-trunk",
+      "label": "Replace trunk harness",
+      "description": "Replace the main CAN trunk harness.",
+      "downtimeMin": 480,
+      "needed": false,
+      "patch": [
+        {
+          "path": "network.terminators.t-rear.fitted",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "solution": {
+    "settings": {
+      "hitch": {
+        "bitrate": 250000
+      }
+    },
+    "repairs": [
+      "repin-pto",
+      "shorten-gps-drop"
+    ]
+  }
+}
