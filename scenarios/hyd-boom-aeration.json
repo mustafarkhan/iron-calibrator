@@ -1,0 +1,166 @@
+{
+  "id": "hyd-boom-aeration",
+  "module": "hydraulic",
+  "title": "Boom test rig shudders after a hose change",
+  "industry": "Mobile hydraulics",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 20,
+  "workOrder": "The end-of-line test rig for excavator boom cylinders started shuddering after a pressure hose was replaced yesterday. The cylinder hunts around each position and the hoses jump. Someone suggested turning the position gain down, but the rig then misses its cycle time.",
+  "objectives": [
+    "Settle 10–20 mm moves within ±0.5 mm in 0.3 s or less.",
+    "Keep overshoot under 5 %.",
+    "Hold position to within 0.1 mm.",
+    "Do not order repairs the rig does not need."
+  ],
+  "hints": [
+    "The oil column behaves like a spring. Its stiffness depends on the bulk modulus, which falls sharply when air is trapped in the oil.",
+    "Lower stiffness means a lower hydraulic natural frequency, so the same position gain is now too high.",
+    "Fix the cause, then re-check the gain."
+  ],
+  "plant": {
+    "pump": {
+      "maxFlowLpm": 40,
+      "compensatorBandBar": 8,
+      "filterFlowFactor": 1,
+      "supplyVolumeL": 2,
+      "externalLeakLpm100": 0.2,
+      "reliefGradientLpmPerBar": 4
+    },
+    "valve": {
+      "ratedFlowLpm": 40,
+      "ratedDropBar": 35,
+      "bandwidthHz": 60
+    },
+    "cylinder": {
+      "areaCm2": 20,
+      "strokeMm": 300,
+      "volumeL": 0.8,
+      "internalLeakLpm100": 0.1
+    },
+    "load": {
+      "massKg": 400,
+      "viscousNsPerM": 3000,
+      "coulombN": 300,
+      "externalForceN": 2000
+    },
+    "bulkModulusBar": 2500,
+    "sampleRate": 1000
+  },
+  "initial": {
+    "compensatorBar": 160,
+    "reliefBar": 180,
+    "positionGain": 10,
+    "velocityGain": 0
+  },
+  "limits": {
+    "compensatorBar": [
+      50,
+      220
+    ],
+    "reliefBar": [
+      50,
+      230
+    ],
+    "positionGain": [
+      0,
+      40
+    ],
+    "velocityGain": [
+      0,
+      0.5
+    ]
+  },
+  "profile": {
+    "duration": 3,
+    "steps": [
+      {
+        "t": 0,
+        "value": 120
+      },
+      {
+        "t": 0.3,
+        "value": 140
+      },
+      {
+        "t": 1.2,
+        "value": 125
+      },
+      {
+        "t": 2.1,
+        "value": 135
+      }
+    ]
+  },
+  "settlingBandMm": 0.5,
+  "ratedPressureBar": 210,
+  "criteria": [
+    {
+      "metric": "settlingTime",
+      "max": 0.3
+    },
+    {
+      "metric": "overshootPct",
+      "max": 5
+    },
+    {
+      "metric": "steadyStateErrorMm",
+      "max": 0.1
+    },
+    {
+      "metric": "unnecessaryRepairs",
+      "max": 0
+    }
+  ],
+  "repairs": [
+    {
+      "id": "bleed-air",
+      "label": "Bleed the circuit",
+      "description": "Cycle the cylinder end to end with bleed screws cracked until the oil runs clear.",
+      "downtimeMin": 30,
+      "needed": true,
+      "patch": [
+        {
+          "path": "plant.bulkModulusBar",
+          "value": 14000
+        }
+      ]
+    },
+    {
+      "id": "replace-filter",
+      "label": "Replace pressure filter",
+      "description": "Fit a new pressure filter element.",
+      "downtimeMin": 20,
+      "needed": false,
+      "patch": [
+        {
+          "path": "plant.pump.filterFlowFactor",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "replace-valve",
+      "label": "Replace servo valve",
+      "description": "Swap the servo valve for a calibrated spare.",
+      "downtimeMin": 120,
+      "needed": false,
+      "patch": [
+        {
+          "path": "plant.valve.bandwidthHz",
+          "value": 60
+        }
+      ]
+    }
+  ],
+  "solution": {
+    "settings": {
+      "compensatorBar": 160,
+      "reliefBar": 180,
+      "positionGain": 8,
+      "velocityGain": 0
+    },
+    "repairs": [
+      "bleed-air"
+    ]
+  }
+}

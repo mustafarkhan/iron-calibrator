@@ -1,0 +1,93 @@
+{
+  "id": "servo-rotary-table-heavy",
+  "module": "servo",
+  "title": "CNC rotary table with a heavy fixture",
+  "industry": "Machine tools",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 20,
+  "workOrder": "A 4th-axis rotary table was tuned with a light fixture. Production has bolted on a steel tombstone fixture that is five times heavier, and parts now show chatter marks after every index. The gains were not changed. Re-tune the axis for the new load.",
+  "objectives": [
+    "Index without ringing: overshoot 3 % or less.",
+    "Settle inside ±0.05° within 0.6 s so the spindle can start cutting.",
+    "Hold within 0.02° while the cutter vibrates the table."
+  ],
+  "hints": [
+    "More inertia with the same Kp lowers the natural frequency. With the same Kd the loop is badly under-damped.",
+    "Damping ratio ζ ≈ (b + Kd) / (2·√(Kp·J)). Aim for ζ around 0.8–1.",
+    "Integral action rejects the cutting load, but keep it small compared with Kp·√(Kp/J) or it will ring again."
+  ],
+  "plant": {
+    "inertia": 2.5,
+    "viscous": 0.5,
+    "coulomb": 4,
+    "torqueLimit": 150,
+    "sampleRate": 2000,
+    "encoderCounts": 1048576,
+    "disturbance": {
+      "constantLoad": 0,
+      "vibrationAmplitude": 6,
+      "vibrationFreqHz": 8
+    }
+  },
+  "initial": {
+    "kp": 4000,
+    "ki": 0,
+    "kd": 20,
+    "derivFilterHz": 400
+  },
+  "limits": {
+    "kp": [
+      0,
+      30000
+    ],
+    "ki": [
+      0,
+      60000
+    ],
+    "kd": [
+      0,
+      600
+    ]
+  },
+  "profile": {
+    "duration": 4,
+    "steps": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.2,
+        "value": 30
+      },
+      {
+        "t": 2.1,
+        "value": -15
+      }
+    ]
+  },
+  "settlingBandDeg": 0.05,
+  "criteria": [
+    {
+      "metric": "overshootPct",
+      "max": 3
+    },
+    {
+      "metric": "settlingTime",
+      "max": 0.6
+    },
+    {
+      "metric": "steadyStateErrorDeg",
+      "max": 0.02
+    }
+  ],
+  "repairs": [],
+  "solution": {
+    "settings": {
+      "kp": 3000,
+      "ki": 0,
+      "kd": 180
+    },
+    "repairs": []
+  }
+}

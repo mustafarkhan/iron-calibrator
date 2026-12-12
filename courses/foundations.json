@@ -1,0 +1,16 @@
+{
+  "id": "foundations",
+  "title": "Mechatronics service foundations",
+  "description": "Nine fault-finding jobs across servo tuning, hydraulic axes and CAN/J1939 networks, from intro to advanced.",
+  "scenarios": [
+    "servo-indexer-retune",
+    "hyd-press-relief",
+    "can-sprayer-termination",
+    "servo-rotary-table-heavy",
+    "hyd-boom-aeration",
+    "can-truck-body-address",
+    "servo-antenna-wind",
+    "hyd-clamp-slow",
+    "can-tractor-mixed"
+  ]
+}

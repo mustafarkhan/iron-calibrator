@@ -1,0 +1,43 @@
+{
+  "id": "hyd-press-relief",
+  "module": "hydraulic",
+  "title": "Press ram running hot and slow",
+  "industry": "Metal forming",
+  "difficulty": "intro",
+  "estimatedMinutes": 15,
+  "workOrder": "After a weekend service on the 30-tonne forming press, the operators report that the ram is slow on every stroke and the oil temperature alarm trips by mid-shift. The service tech re-set the power unit valves from memory. Nothing was replaced.",
+  "objectives": [
+    "Stop wasting pump energy over the relief valve: under 10 % of pump energy.",
+    "Keep supply pressure at or below the 210 bar component rating.",
+    "Position the ram within ±0.5 mm in 1.2 s or less."
+  ],
+  "hints": [
+    "Watch the supply pressure and the relief flow. Where does the pump flow go when the ram is standing still?",
+    "A pressure-compensated pump should de-stroke at its compensator setting. The relief valve is only a safety valve and should crack above that.",
+    "A common rule is relief 10–20 bar above the compensator, and both below the component rating."
+  ],
+  "plant": {
+    "pump": { "maxFlowLpm": 60, "compensatorBandBar": 8, "filterFlowFactor": 1, "supplyVolumeL": 3, "externalLeakLpm100": 0.3, "reliefGradientLpmPerBar": 5 },
+    "valve": { "ratedFlowLpm": 60, "ratedDropBar": 35, "bandwidthHz": 50 },
+    "cylinder": { "areaCm2": 50, "strokeMm": 250, "volumeL": 2, "internalLeakLpm100": 0.1 },
+    "load": { "massKg": 800, "viscousNsPerM": 8000, "coulombN": 800, "externalForceN": 30000 },
+    "bulkModulusBar": 14000,
+    "sampleRate": 1000
+  },
+  "initial": { "compensatorBar": 180, "reliefBar": 110, "positionGain": 4, "velocityGain": 0 },
+  "limits": { "compensatorBar": [50, 250], "reliefBar": [50, 260], "positionGain": [0, 30], "velocityGain": [0, 0.1] },
+  "profile": { "duration": 6, "steps": [{ "t": 0, "value": 40 }, { "t": 0.5, "value": 200 }, { "t": 3.2, "value": 60 }] },
+  "settlingBandMm": 0.5,
+  "ratedPressureBar": 210,
+  "criteria": [
+    { "metric": "reliefLossPct", "max": 10 },
+    { "metric": "peakSupplyBar", "max": 210 },
+    { "metric": "settlingTime", "max": 1.2 },
+    { "metric": "steadyStateErrorMm", "max": 0.3 }
+  ],
+  "repairs": [
+    { "id": "replace-relief", "label": "Replace relief valve cartridge", "description": "Fit a new relief cartridge. Its cracking pressure still has to be set.", "downtimeMin": 60, "needed": false, "patch": [{ "path": "plant.pump.reliefGradientLpmPerBar", "value": 5 }] },
+    { "id": "replace-pump", "label": "Replace pump", "description": "Swap the variable pump for a new unit.", "downtimeMin": 240, "needed": false, "patch": [{ "path": "plant.pump.maxFlowLpm", "value": 60 }] }
+  ],
+  "solution": { "settings": { "compensatorBar": 180, "reliefBar": 200, "positionGain": 4, "velocityGain": 0 }, "repairs": [] }
+}

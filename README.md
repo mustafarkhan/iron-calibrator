@@ -1,63 +1,80 @@
-# Iron Calibrator — Forward HIL Diagnostics
+# LoopBench
 
-**Personal hobby project** — a browser-based mechatronics engineering game.
+**Fault-finding practice for servo, hydraulic and CAN/J1939 systems, in the browser.**
 
-You are the engineering commander of an armored battalion at a forward operating base. Damaged MBTs roll into your bay; you hook each hull to a Hardware-in-the-Loop terminal and certify **three subsystems** before redeploying to the wargame.
+LoopBench gives technicians, apprentices and engineering students realistic service jobs on simulated machines. Each job starts from a work order with a real-world fault. The trainee uses a live bench and diagnostic tools, changes drive or power-unit settings, orders repairs, and runs an acceptance test that scores the result against the job's criteria. Every run is logged on a training record that can be printed or exported.
 
-No frameworks, no build step — plain HTML/CSS/JS.
+No install and no server: it is a static web app.
 
-**Play online:** [mustafarkhan.github.io/iron-calibrator](https://mustafarkhan.github.io/iron-calibrator/)
+> LoopBench grew out of *Iron Calibrator*, a hobby game. The old game is still in this repository's git history.
 
-## Run locally
+## What's inside
+
+| Module | What the trainee does | What the model covers |
+| --- | --- | --- |
+| **Servo tuning** | Tune Kp, Ki, Kd on a rotary axis; watch following error and drive effort | Inertia, viscous + Coulomb friction, torque limit, discrete PID at the drive's loop rate, filtered derivative, anti-windup, encoder quantization, load and vibration torque |
+| **Hydraulic axis** | Set pump compensator, relief valve and loop gains; order repairs | Pressure-compensated pump, relief valve, supply compressibility, servo-valve orifice flow, cylinder load-pressure dynamics, leakage, bulk modulus (aeration), filter restriction, end stops, relief energy loss |
+| **CAN / J1939** | Measure resistance, scope the bus, capture traffic; fix ECU configuration and wiring | Termination resistance and placement, trunk length and stub limits, J1939 address claim, bit-rate mismatch, swapped CAN_H/CAN_L, ISO 11898 error counters (error-active/passive, bus-off and recovery), arbitration, bus load |
+
+The built-in course has nine jobs, three per module, from intro to advanced. Examples: a packaging indexer after a drive swap, a press whose relief valve was set below the pump compensator, a boom test rig with air in the oil, a tractor bus taken down by a replacement ECU on the wrong bit rate.
+
+Every simulation is deterministic, so the same settings always give the same score.
+
+## Run it
 
 ```bash
-python3 -m http.server 8000
-# open http://localhost:8000
+npm install
+npm run dev        # http://localhost:5173
+npm test           # physics, network and scenario tests
+npm run build      # static site in dist/
 ```
 
-Progress is saved in `localStorage`. Export/import and reset are available from the hangar.
+Append `?instructor` to the URL (before the `#`) to show answer keys in each job.
 
-## The three engineering bays
+## Writing scenarios
 
-Each hull must pass all three before it is **combat ready** and the live-fire lane unlocks.
+Scenarios are JSON files in [`scenarios/`](scenarios); courses in [`courses/`](courses) list them in order. A scenario holds:
 
-| Bay | Mechanic | What you learn |
-| --- | --- | --- |
-| **Stabilizer PID** | Tune Kp, Ki, Kd on a live turret plant with terrain torque | Control theory — damping, overshoot, integral bias rejection |
-| **Hydraulic traverse** | Set pump pressure, relief crack, and flow gain | Fluid power — pressure/flow limits, relief venting, actuator response |
-| **Fire-control CAN bus** | Fix node IDs and 120 Ω termination | Automotive Ethernet basics — addressing and physical-layer reflections |
+- the work order, objectives and hints shown to the trainee,
+- the plant or network parameters, including the fault,
+- the trainee's starting settings and slider limits,
+- optional **repairs** (each with downtime and a `patch` that changes the plant, e.g. `plant.bulkModulusBar`, or `network.nodes.pto.wiringSwapped`),
+- **acceptance criteria** (`metric` with `max` and/or `min`),
+- an answer key (`solution`), which tests use to prove the job is solvable.
 
-## Campaign
+The format is defined with zod in [`src/core/scenario.ts`](src/core/scenario.ts). Check a new file with the in-app **Scenario checker**, or run `npm run validate-scenarios`. The test suite fails if any scenario passes in its starting state, if its answer key fails, or if the key orders a repair the fault does not need.
 
-Three hulls, unlocked in sequence when the previous hull is fully combat ready:
+Available metrics: `overshootPct`, `settlingTime`, `riseTime`, `steadyStateErrorDeg`, `steadyStateErrorMm`, `iaeDegS`, `iaeMmS`, `saturationPct`, `peakSupplyBar`, `reliefLossPct`, `endStopHits`, `minDeliveryPct`, `errorFramesPerSec`, `resistanceOhms`, `busLoadPct`, `addressConflicts`, `busOffEvents`, `unnecessaryRepairs`, `downtimeMin`.
 
-| Hull | PID challenge | Hydro challenge | Bus challenge |
-| --- | --- | --- | --- |
-| **VT4 — Hull 117** | Zeroed gains after field board swap | Relief valve cracked too low — pump vents dry | Stabilizer ECU on wrong address (0x11) |
-| **T-80UD — Hull 203** | Double inertia, low friction — rings without heavy Kd | Return-line leak — pressure collapses under slew | Missing far-end termination |
-| **Al-Khalid I — Hull 044** | Derated drive + heavy terrain torque — Ki required | Clogged filter caps max flow | LRF on 0x41, near terminator removed |
-
-## Game loop
-
-1. **HIL bench** — live simulation with manual slew, telemetry scopes, and subsystem-specific readouts.
-2. **Certification** — scored test per bay (PID slew pattern, hydraulic pressure/position profile, CAN diagnostic sweep).
-3. **Live-fire exercise** — 60-second deployment after all three bays pass; kills require holding ±2° for 0.4 s.
-
-Keyboard: **1/2/3** switch bays · **Q/E** slew ±15° · **Space** certify · **Esc** hangar
-
-## Project structure
+## Project layout
 
 ```
-index.html      — hangar, three bay panels, tutorial, field manual
-css/style.css   — military HUD theme
-js/tanks.js     — hull roster and per-subsystem fault data
-js/sim.js       — PID plant, certification, ranking
-js/hydro.js     — hydraulic circuit simulation
-js/bus.js       — CAN node/termination diagnostics
-js/sound.js     — procedural Web Audio UI sounds
-js/game.js      — rendering, progression, persistence, wargame
+src/core/        simulation and assessment, no DOM: usable from Node or a worker
+  servo.ts       rotary servo axis + discrete PID
+  hydraulics.ts  pump, relief, servo valve, cylinder
+  can.ts         CAN/J1939 network and traffic model
+  scenario.ts    scenario and course schema
+  assessment.ts  metrics → criterion checks → pass/fail and score
+  attempt.ts     applies repairs and settings, evaluates an attempt
+src/app/         React UI: jobs, live benches, diagnostic tools, training record, scenario checker
+scenarios/       job definitions (JSON)
+courses/         course definitions (JSON)
+test/            vitest suites, incl. analytic checks of the servo model
 ```
+
+## Scope and limits
+
+LoopBench is a training tool. Its models are built to behave like the real systems for fault-finding and tuning practice, and the servo model is checked against closed-form second-order results, but the models are simplified lumped-parameter physics. Do not use them to size components or to set gains on a real machine.
+
+Training records live in the browser's local storage. Export them as JSON or CSV to keep or hand in.
+
+## Roadmap
+
+- Instructor accounts, cohorts and a results dashboard (the progress store is behind an interface for this).
+- xAPI / SCORM export for learning management systems.
+- More modules: VFD/induction motor commissioning, PLC I/O fault-finding, pneumatics.
+- Randomised fault variants per trainee, so answers cannot be shared.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

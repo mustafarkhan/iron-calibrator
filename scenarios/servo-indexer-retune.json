@@ -1,0 +1,93 @@
+{
+  "id": "servo-indexer-retune",
+  "module": "servo",
+  "title": "Rotary indexer after drive replacement",
+  "industry": "Packaging",
+  "difficulty": "intro",
+  "estimatedMinutes": 15,
+  "workOrder": "Line 3's carton indexer had its servo drive replaced overnight. The new drive came up with factory-default gains: the table swings past each station, hunts back and forth and never stops on position. The line is down until the axis indexes 90° cleanly.",
+  "objectives": [
+    "Index 90° and back with no more than 5 % overshoot.",
+    "Settle within ±0.5° in 0.4 s or less.",
+    "Hold position to within 0.1° at each station."
+  ],
+  "hints": [
+    "The defaults have almost no damping. Add Kd first and watch the hunting stop.",
+    "Then raise Kp until the move is brisk. Watch the drive-effort trace: once it pins at the limit, more Kp only adds overshoot.",
+    "Friction makes the table stop short of the target. A little Ki pulls it in, but too much brings the overshoot back."
+  ],
+  "plant": {
+    "inertia": 0.02,
+    "viscous": 0.01,
+    "coulomb": 0.15,
+    "torqueLimit": 4,
+    "sampleRate": 4000,
+    "encoderCounts": 16384,
+    "disturbance": {
+      "constantLoad": 0,
+      "vibrationAmplitude": 0.05,
+      "vibrationFreqHz": 3
+    }
+  },
+  "initial": {
+    "kp": 0.5,
+    "ki": 0,
+    "kd": 0,
+    "derivFilterHz": 300
+  },
+  "limits": {
+    "kp": [
+      0,
+      60
+    ],
+    "ki": [
+      0,
+      200
+    ],
+    "kd": [
+      0,
+      2
+    ]
+  },
+  "profile": {
+    "duration": 3,
+    "steps": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.2,
+        "value": 90
+      },
+      {
+        "t": 1.6,
+        "value": 0
+      }
+    ]
+  },
+  "settlingBandDeg": 0.5,
+  "criteria": [
+    {
+      "metric": "overshootPct",
+      "max": 5
+    },
+    {
+      "metric": "settlingTime",
+      "max": 0.4
+    },
+    {
+      "metric": "steadyStateErrorDeg",
+      "max": 0.1
+    }
+  ],
+  "repairs": [],
+  "solution": {
+    "settings": {
+      "kp": 30,
+      "ki": 0,
+      "kd": 1.4
+    },
+    "repairs": []
+  }
+}

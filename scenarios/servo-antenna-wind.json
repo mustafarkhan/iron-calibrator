@@ -1,0 +1,93 @@
+{
+  "id": "servo-antenna-wind",
+  "module": "servo",
+  "title": "Antenna positioner in high wind",
+  "industry": "Telecom / ground stations",
+  "difficulty": "advanced",
+  "estimatedMinutes": 30,
+  "workOrder": "The elevation axis of a 4 m ground-station antenna loses the satellite on windy days. The counterweight was removed during a feed upgrade, so the dish now carries a steady unbalance torque on top of the gusts. Operators see the dish sit a couple of degrees low. Restore tracking accuracy.",
+  "objectives": [
+    "Remove the steady pointing offset: 0.1° or less.",
+    "Settle new pointing commands within ±0.2° in 2.5 s.",
+    "Keep overshoot under 10 % so the dish does not slam into the soft limits."
+  ],
+  "hints": [
+    "With P and D alone the steady offset is load ÷ Kp. Raising Kp shrinks it but never removes it.",
+    "Integral action removes the offset. Too much Ki with a heavy, slow axis brings a slow overshoot back.",
+    "Check whether the drive saturates on the step. While it does, the integrator holds."
+  ],
+  "plant": {
+    "inertia": 8,
+    "viscous": 2,
+    "coulomb": 10,
+    "torqueLimit": 400,
+    "sampleRate": 1000,
+    "encoderCounts": 262144,
+    "disturbance": {
+      "constantLoad": -120,
+      "vibrationAmplitude": 40,
+      "vibrationFreqHz": 0.7
+    }
+  },
+  "initial": {
+    "kp": 3000,
+    "ki": 0,
+    "kd": 300,
+    "derivFilterHz": 100
+  },
+  "limits": {
+    "kp": [
+      0,
+      20000
+    ],
+    "ki": [
+      0,
+      40000
+    ],
+    "kd": [
+      0,
+      3000
+    ]
+  },
+  "profile": {
+    "duration": 9,
+    "steps": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.5,
+        "value": 20
+      },
+      {
+        "t": 5,
+        "value": 5
+      }
+    ]
+  },
+  "settlingBandDeg": 0.2,
+  "criteria": [
+    {
+      "metric": "steadyStateErrorDeg",
+      "max": 0.1
+    },
+    {
+      "metric": "settlingTime",
+      "max": 2.5
+    },
+    {
+      "metric": "overshootPct",
+      "max": 10
+    }
+  ],
+  "repairs": [],
+  "solution": {
+    "settings": {
+      "kp": 18000,
+      "ki": 6400,
+      "kd": 900
+    },
+    "repairs": []
+  }
+}
